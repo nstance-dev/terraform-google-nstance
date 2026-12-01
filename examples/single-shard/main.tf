@@ -126,12 +126,18 @@ module "network" {
         nat_gateway = true
       }]
     }
-    # Nstance Server subnet routes through NAT
-    "nstance" = {
+    # Server subnet uses provider NAT when selected, otherwise direct internet access.
+    "nstance-server" = {
       (var.zone) = [{
         ipv4_cidr   = "172.18.1.0/28"
         ipv6_netnum = 1
-        nat_subnet  = "public"
+      }]
+    }
+    # Reserved leader address; never used by permanent server interfaces.
+    "nstance-leader" = {
+      (var.zone) = [{
+        ipv4_cidr   = "172.18.2.0/28"
+        ipv6_netnum = 2
       }]
     }
     # Worker subnet routes through NAT
@@ -153,9 +159,8 @@ module "shard" {
   account = module.account
   network = module.network
 
-  shard         = var.zone
-  zone          = var.zone
-  server_subnet = !var.ipv4_enabled || var.nat_mode == "nstance" ? "public" : "nstance"
+  shard = var.zone
+  zone  = var.zone
 
   nstance_server_binary_url = var.nstance_server_binary_url
   nstance_agent_binary_url  = var.nstance_agent_binary_url
